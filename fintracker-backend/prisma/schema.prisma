@@ -1,0 +1,59 @@
+// datasource ve generator tanımları
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 1. KULLANICI TABLOSU
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  name         String?
+  balance      Float         @default(0.0)
+  billingCycleDay Int        @default(1)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  
+  // İlişkiler
+  transactions Transaction[]
+  categories   Category[]    // Kullanıcının kendi özel kategorileri için
+}
+
+// 2. KATEGORİ TABLOSU
+model Category {
+  id        String       @id @default(uuid())
+  name      String
+  type      CategoryType // INCOME (Gelir) veya EXPENSE (Gider)
+  icon      String?      // Frontend tarafında gösterilecek ikon adı (Örn: "shopping-cart")
+  color     String?      // Frontend pasta grafiğinde kullanılacak renk kodu (Örn: "#FF5733")
+  
+  // İlişkiler
+  userId    String?      // null ise herkesin kullanabileceği genel kategoridir (Gıda, Fatura vb.)
+  user      User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+}
+
+// 3. İŞLEM / HARCAMA TABLOSU
+model Transaction {
+  id         String   @id @default(uuid())
+  title      String
+  amount     Float
+  type       String   // "INCOME" veya "EXPENSE"
+  date       DateTime @default(now())
+  
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  
+  categoryId String?  
+  category   Category? @relation(fields: [categoryId], references: [id])
+}
+
+// ENUMLER
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
